@@ -1,45 +1,55 @@
 import express from 'express';
 import cors from 'cors';
-import { spawn, execFile } from 'child_process';
 
 const app = express();
 app.use(cors());
 
+const INSTANCIAS = [
+  'https://nadeko.net',
+  'https://nerdvpn.de',
+  'https://jing.rocks',
+  'https://datura.network',
+  'https://privacyredirect.com'
+];
+
 app.get('/', (req, res) => res.send('FRONTEALO Audio Bridge OK'));
 
-app.get('/test', (req, res) => {
+app.get('/test', async (req, res) => {
   const id = req.query.id || 'dQw4w9WgXcQ';
-  const url = 'https://www.youtube.com' + '/watch?v=' + id;
-  execFile('yt-dlp', [
-    '--js-runtimes', 'node',
-    '--extractor-args', 'youtube:player_client=android_vr,web',
-    '-f', 'bestaudio',
-    '-g', url
-  ], (err, stdout, stderr) => {
-    res.type('text/plain').send(`ERR: ${err?.message || 'ninguno'}\nOUT: ${stdout}\nSTDERR: ${stderr}`);
-  });
+  const log = [];
+  for (const host of INSTANCIAS) {
+    try {
+      const r = await fetch(`${host}/api/v1/videos/${id}`, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) { log.push(`${host} -> HTTP ${r.status}`); continue; }
+      const data = await r.json();
+      const audio = (data.adaptiveFormats || []).find(f => f.type?.startsWith('audio/mp4'))
+                 || (data.adaptiveFormats || []).find(f => f.type?.startsWith('audio/'));
+      log.push(`${host} -> ${audio?.url ? 'OK' : 'Sin audio'}`);
+      if (audio?.url) break;
+    } catch (e) {
+      log.push(`${host} -> Error: ${e.message}`);
+    }
+  }
+  res.type('text/plain').send(log.join('\n'));
 });
 
-app.get('/stream', (req, res) => {
+app.get('/stream', async (req, res) => {
   const id = req.query.id;
   if (!id || !/^[\w-]{11}$/.test(id)) return res.status(400).send('ID inválido');
 
-  const url = 'https://www.youtube.com' + '/watch?v=' + id;
-  res.setHeader('Content-Type', 'audio/mp4');
-  res.setHeader('Accept-Ranges', 'none');
-
-  const ytdlp = spawn('yt-dlp', [
-    '--js-runtimes', 'node',
-    '--extractor-args', 'youtube:player_client=android_vr,web',
-    '-f', 'bestaudio[ext=m4a]/bestaudio',
-    '-o', '-',
-    '--no-playlist',
-    url
-  ]);
-
-  ytdlp.stdout.pipe(res);
-  ytdlp.stderr.on('data', d => console.error(d.toString()));
-  req.on('close', () => ytdlp.kill('SIGKILL'));
+  for (const host of INSTANCIAS) {
+    try {
+      const r = await fetch(`${host}/api/v1/videos/${id}`, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) continue;
+      const data = await r.json();
+      const audio = (data.adaptiveFormats || []).find(f => f.type?.startsWith('audio/mp4'))
+                 || (data.adaptiveFormats || []).find(f => f.type?.startsWith('audio/'));
+      if (audio?.url) {
+        return res.redirect(302, audio.url);
+      }
+    } catch {}
+  }
+  res.status(502).send('No se pudo obtener el audio desde las instancias');
 });
 
 const PORT = process.env.PORT || 3000;
