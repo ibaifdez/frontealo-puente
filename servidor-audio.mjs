@@ -5,11 +5,11 @@ const app = express();
 app.use(cors());
 
 const INSTANCIAS = [
-  'https://nadeko.net',
-  'https://nerdvpn.de',
-  'https://jing.rocks',
-  'https://datura.network',
-  'https://privacyredirect.com'
+  'https://' + 'inv.nadeko.net',
+  'https://' + 'invidious.nerdvpn.de',
+  'https://' + 'invidious.jing.rocks',
+  'https://' + 'iv.datura.network',
+  'https://' + 'https://privacyredirect.com'
 ];
 
 app.get('/', (req, res) => res.send('FRONTEALO Audio Bridge OK'));
