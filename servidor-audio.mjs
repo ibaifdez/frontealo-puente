@@ -16,6 +16,7 @@ app.get('/stream', (req, res) => {
   res.setHeader('Accept-Ranges', 'none');
 
   const ytdlp = spawn('yt-dlp', [
+    '--extractor-args', 'youtube:player_client=android_vr',
     '-f', 'bestaudio[ext=m4a]/bestaudio',
     '-o', '-',
     '--no-playlist',
@@ -23,7 +24,7 @@ app.get('/stream', (req, res) => {
   ]);
 
   ytdlp.stdout.pipe(res);
-  ytdlp.stderr.on('data', () => {});
+  ytdlp.stderr.on('data', d => console.error(d.toString()));
   req.on('close', () => ytdlp.kill('SIGKILL'));
 });
 
