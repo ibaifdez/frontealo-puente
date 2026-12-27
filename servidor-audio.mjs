@@ -7,10 +7,9 @@ app.use(cors());
 
 app.get('/', (req, res) => res.send('FRONTEALO Audio Bridge OK'));
 
-// Ruta de diagnóstico para ver qué responde YouTube
 app.get('/test', (req, res) => {
   const id = req.query.id || 'dQw4w9WgXcQ';
-  const url = 'https://youtube.com' + '/watch?v=' + id;
+  const url = 'https://www.youtube.com' + '/watch?v=' + id;
   execFile('yt-dlp', [
     '--js-runtimes', 'node',
     '--extractor-args', 'youtube:player_client=android_vr,web',
@@ -25,7 +24,7 @@ app.get('/stream', (req, res) => {
   const id = req.query.id;
   if (!id || !/^[\w-]{11}$/.test(id)) return res.status(400).send('ID inválido');
 
-  const url = 'https://youtube.com' + '/watch?v=' + id;
+  const url = 'https://www.youtube.com' + '/watch?v=' + id;
   res.setHeader('Content-Type', 'audio/mp4');
   res.setHeader('Accept-Ranges', 'none');
 
